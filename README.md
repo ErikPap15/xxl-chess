@@ -148,7 +148,7 @@ it makes the bot play better.
 - The training data comes from games of 20 top XXL Chess players on Chess.com.
   Their usernames appear in the PGN file names. If you are one of them and
   want your games removed, please open an issue.
-- Piece images: **TODO: add where the images come from and their licence.**
+- Piece images: see [assets/pieces/LICENSE.md](assets/pieces/LICENSE.md). They are licensed separately from the code.
 - The XXL Chess variant and its rules are from Chess.com. This project is not
   affiliated with Chess.com.
 
