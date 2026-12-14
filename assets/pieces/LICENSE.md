@@ -1,6 +1,6 @@
 # Piece images
 
-These images are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), separately from the code. Sources are on Wikimedia Commons.
+These images are licensed separately from the code. Unless marked CC0, they are under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Sources are listed below.
 
 | File in repo | Piece | Source | Author | Changes |
 |---|---|---|---|---|
@@ -22,3 +22,7 @@ These images are licensed under [CC BY-SA 3.0](https://creativecommons.org/licen
 | b_E.png | Chancellor, dark | [Chess_cdt45.svg](https://commons.wikimedia.org/wiki/File:Chess_cdt45.svg) | NikNaks93, based on work by Cburnett and OmegaChessFan | renamed, 500×500 PNG |
 | w_C.png | Camel, light | [Chess_nlt45.svg](https://commons.wikimedia.org/wiki/File:Chess_nlt45.svg) | Cburnett; adapted by Errikos Papatheodorou using Google Gemini | knight redrawn as a camel, 500×500 PNG |
 | b_C.png | Camel, dark | [Chess_ndt45.svg](https://commons.wikimedia.org/wiki/File:Chess_ndt45.svg) | Cburnett; adapted by Errikos Papatheodorou using Google Gemini | knight redrawn as a camel, 500×500 PNG |
+| w_A.png | Amazon, light | LINK | AUTHOR | CC0; renamed, 500×500 PNG |
+| b_A.png | Amazon, dark | LINK | AUTHOR | CC0; renamed, 500×500 PNG |
+| w_M.png | General, light | LINK | AUTHOR | CC0; renamed, scaled to 450×450 and padded to 500×500 |
+| b_M.png | General, dark | LINK | AUTHOR | CC0; renamed, scaled to 450×450 and padded to 500×500 |
