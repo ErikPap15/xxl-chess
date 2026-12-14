@@ -1,0 +1,4 @@
+pygame>=2.5
+numpy>=1.24
+# Optional: enables neural-net move ordering in the AI and is required for training/
+# torch>=2.0
