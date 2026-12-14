@@ -2,8 +2,9 @@
 
 A chess variant on a **14×14 board** with fairy pieces, written in Python with
 pygame. Play against a friend, against the computer, or watch the computer
-play itself. The AI is an alpha-beta search engine, optionally guided by a
-small neural network trained on games from strong human players.
+play itself. The AI is an alpha-beta search engine. Its move ordering can
+optionally be guided by a small neural network (a prototype, trained on real
+games of strong players).
 
 ![Screenshot](docs/screenshot.png)
 
@@ -11,14 +12,20 @@ small neural network trained on games from strong human players.
 
 - Full 14×14 game with 11 piece types, castling, promotion, check and checkmate
 - Human vs human, human vs AI, or AI vs AI (toggle each side from the UI)
-- Minimax AI with alpha-beta pruning, quiescence search, transposition
+- Minimax AI with alpha-beta pruning, quiescence search, a transposition
   table, killer/history move ordering and futility pruning
-- Optional neural-net move ordering (PyTorch), trained on ~470k positions
-  from 1800+ rated games
+- Optional neural-net move ordering (PyTorch). The network was trained on a
+  dataset of about 471k positions from games of 1800+ rated players, but the
+  included checkpoint is only a short prototype run (see
+  [Training the network](#training-the-network))
 - Board rotation, move highlights, check indicator, captured-pieces panel
 - Moves are printed to the console in algebraic notation
 
 ## The pieces
+
+This is an implementation of the **XXL Chess** variant that is also played on
+Chess.com. The standard pieces are joined by five fairy pieces (in bold).
+Chess.com calls the archbishop a *hawk* and the chancellor an *elephant*.
 
 | Piece | Letter | Moves like |
 |---|---|---|
@@ -34,6 +41,8 @@ small neural network trained on games from strong human players.
 | **General** | M | one square any direction + knight |
 | **Camel** | C | (3,1) jump, a "long knight" |
 
+Neither side starts with a queen. Queens only appear through promotion.
+
 **Rules that differ from normal chess**
 
 - **Promotion happens in the middle of the board.** A pawn promotes (always to
@@ -47,7 +56,7 @@ small neural network trained on games from strong human players.
 Requires Python 3.10+.
 
 ```bash
-git clone <this repo>
+git clone https://github.com/ErikPap15/xxl-chess.git
 cd xxl-chess
 pip install -r requirements.txt
 python game/main.py
@@ -82,10 +91,10 @@ xxl-chess/
 │   ├── model.py          the network (small ResNet with policy + value heads)
 │   ├── dataset.py        dataset loading and perspective normalisation
 │   ├── train.py          training script
-│   └── extract.py        PGN -> dataset extraction (see note inside)
-├── models/checkpoint.pt  trained weights used by the game
+│   └── extract.py        PGN -> dataset extraction (kept as a record, can't run as-is)
+├── models/checkpoint.pt  prototype weights used by the game
 ├── data/
-│   ├── pgn/              games of 20 top XXL chess players (chess.com Variants)
+│   ├── pgn/              games of 20 top XXL Chess players (Chess.com)
 │   ├── xxl_chess_1800plus_dataset.npz   extracted training data
 │   └── DATASET.md        dataset format
 ├── assets/pieces/        piece images
@@ -100,7 +109,8 @@ xxl-chess/
 
 1. **Root move ordering (optional).** One pass of the neural network scores
    every candidate move in the current position, and the most promising are
-   searched first. Better ordering means alpha-beta can prune more.
+   searched first. Better ordering lets alpha-beta prune more. This only
+   happens at the root of the search; deeper nodes use cheaper heuristics.
 2. **Search.** Minimax with alpha-beta pruning to depth 4 (set in
    `game/main.py`), with a transposition table, killer moves, a history
    heuristic and futility pruning.
@@ -109,7 +119,7 @@ xxl-chess/
    an exchange.
 4. **Evaluation.** Material (`PIECE_VALUES` in `constants.py`) plus
    piece-square tables that reward good squares for each piece type
-   (`bot.py`).
+   (`bot.py`). The network's value output is not used in play.
 
 ## Training the network
 
@@ -126,8 +136,21 @@ By default `train.py` reads `data/xxl_chess_1800plus_dataset.npz` and writes
 `models/checkpoint.pt`, which is the file the game loads. Use
 `--checkpoint some_other_file.pt` to keep the current weights.
 
-The included checkpoint is an early proof of concept, trained for only a
-fraction of an epoch.
+**The included checkpoint is an early proof of concept.** It was trained for
+about 600 batches of 128 positions on a CPU, which is roughly a sixth of one
+pass through the dataset. On a small validation set it picked the correct
+from-square about 39% of the time and the correct to-square about 34% of the
+time (random guessing would be around 0.5%). I have not yet measured whether
+it makes the bot play better.
+
+## Data and credits
+
+- The training data comes from games of 20 top XXL Chess players on Chess.com.
+  Their usernames appear in the PGN file names. If you are one of them and
+  want your games removed, please open an issue.
+- Piece images: **TODO: add where the images come from and their licence.**
+- The XXL Chess variant and its rules are from Chess.com. This project is not
+  affiliated with Chess.com.
 
 ## Known limitations
 
@@ -137,3 +160,6 @@ fraction of an epoch.
 - Inside the search, pinned pieces are only checked when the king is
   already in check, which is a deliberate speed trade-off (see
   `get_all_valid_moves_fast` in `bot.py`).
+- The neural network is a prototype. It only affects move ordering at the
+  root, and it has not been tested against the plain search bot.
+- There are no automated tests yet.
