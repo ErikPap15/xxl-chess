@@ -1,7 +1,7 @@
 # Training the neural network
 
 This folder has everything I used to train a small neural network on real
-XXL chess games. The idea isn't to replace the minimax bot with a network.
+XXL Chess games. The idea isn't to replace the minimax bot with a network.
 The network helps the search by suggesting which moves to look at first,
 and the search still does the actual calculating. A network on its own
 misses tactics, and the search catches them.
@@ -13,26 +13,41 @@ misses tactics, and the search catches them.
   - a **policy head** that predicts which square the move starts from and
     which square it goes to (two 14x14 maps)
   - a **value head** that predicts who is winning, as a number between -1
-    and 1
+    and 1 (not used by the game yet)
 - `dataset.py` loads the training data. Every position is flipped so it is
   always seen from the side that is about to move. This way the network
   only has to learn one idea of what a good move looks like, instead of
-  separate ones for White and Black. It also gives more weight to draws
-  and losses, because most positions in the data come from won games.
+  separate ones for White and Black. It also weights the value loss by how
+  rare each result is (win, draw, loss), because most positions in the data
+  come from won games.
 - `train.py` is the training loop. It saves a checkpoint after every epoch
   and can resume from one.
 - `extract.py` is the script I used to turn the PGN files in `../data/pgn`
-  into the dataset. It needs a few helper files that aren't in this repo,
-  so it won't run as-is, but it shows how the data was made.
+  into the dataset. It needs three helper files that aren't in this repo
+  (`logic_extract.py`, `headless_constants.py`, `replay_validate.py`) and
+  reads from a hard-coded folder, so it won't run as-is. It is kept as a
+  record of how the data was made. The finished dataset is in `../data/`.
 
 By default `train.py` reads `../data/xxl_chess_1800plus_dataset.npz` and
 saves to `../models/checkpoint.pt`, which is the file the game loads.
 
+## The data
+
+The dataset has **471,496 examples**: positions immediately before a move
+made by a player rated 1800 or higher, taken from 21,526 games. See
+[`../data/DATASET.md`](../data/DATASET.md) for the format and known caveats.
+
+`train.py` holds out part of the data for validation (`--val-frac`, default
+5%). With the default that leaves 447,922 training positions and 23,574
+validation positions.
+
 ## How far I got
 
 The checkpoint in `models/` is only an early test. I trained it for about
-600 batches of 128 positions on a CPU, which is a small part of one pass
-through the roughly 447,000 training positions. Results after each round:
+600 batches of 128 positions on a CPU. That is roughly 77,000 positions, or
+about a sixth of one pass through the data. For these short runs I used a 1%
+validation split (4,714 positions), so the numbers below are rough. Results
+after each round:
 
 | Round | Batches so far | From-square accuracy | To-square accuracy | Value error (MAE) |
 |---|---|---|---|---|
@@ -41,12 +56,29 @@ through the roughly 447,000 training positions. Results after each round:
 | 3 | 450 | 39.1% | 33.5% | 0.307 |
 | 4 | 600 | 38.6% | 34.2% | 0.427 |
 
-Guessing at random would give about 0.5% (1 in 196 squares), so the network
-is clearly picking up real patterns even this early. The jump in value
-error in round 4 is probably just noise from training on so little data.
-The main point of these runs was to check that the whole pipeline works
-(data, model, training). It isn't a finished bot yet, and it needs a lot
-more training time, ideally on a GPU.
+Accuracy here means the network's top choice for the from-square (or the
+to-square) matched the move the player actually made, scored separately for
+each square. Guessing uniformly would give about 0.5% (1 in 196 squares), so
+the network is clearly picking up real patterns even this early. That chance
+level is only a rough reference, since many squares are never a legal
+source or target in a given position.
+
+**How to read these numbers**
+
+- **The value head has not learned anything useful yet.** The value labels
+  are heavily skewed: 87.7% of examples are wins, 12.1% are losses and 0.2%
+  are draws. A predictor that always answers "+1" would score a value error
+  of about 0.24 on this data. The network's 0.31 to 0.43 is worse than that,
+  so these runs show the value head is not better than a trivial guess. (The
+  error is measured on the raw labels, while training uses class weights.)
+  The jump in round 4 is probably noise from training on so little data.
+- **The accuracy numbers may be a little optimistic.** The validation set is
+  chosen by position, not by game, so positions from the same game can end up
+  in both training and validation.
+- **I haven't measured whether the network helps the bot play better.**
+  The main point of these runs was to check that the whole pipeline works
+  (data, model, training). It isn't a finished bot yet, and it needs a lot
+  more training time, ideally on a GPU.
 
 ## Bugs I ran into
 
@@ -89,14 +121,19 @@ Useful options:
 
 ## Ideas for later
 
+- **Measure if it actually helps.** I don't have an automatic way yet to
+  test whether a checkpoint makes the bot play better. Two options: compare
+  how many positions the search visits at a fixed depth with and without the
+  network, and let the bot with the network play many games against the plain
+  minimax bot.
+- **Split validation by game** instead of by position, so the accuracy
+  numbers are not inflated by near-duplicate positions.
+- **Fix the value head.** Rebalance or resample the labels, then check the
+  value error against the "always +1" baseline before trusting it. After
+  that it could be mixed into, or replace, the current evaluation function.
 - **Use the network more in the search.** Right now it only orders the
   moves at the very first level (`game/nn_policy.py`). It could be used
-  deeper if it can be made fast enough. The value head could also be mixed
-  into, or replace, the current evaluation function.
+  deeper if it can be made fast enough.
 - **Promotion choice.** The game always promotes to a queen, so the network
   doesn't predict which piece to promote to. If that rule changes, the
   model will need an extra output for it.
-- **Measure if it actually helps.** I don't have an automatic way yet to
-  test whether a checkpoint makes the bot play better, for example by
-  letting the bot with the network play many games against the plain
-  minimax bot.
